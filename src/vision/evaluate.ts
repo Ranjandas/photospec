@@ -113,7 +113,7 @@ export function evaluateMetricsAgainstRules(
       category: 'geometry',
       title: 'Frame Proportions & Resolution',
       status: 'warn',
-      summary: 'Photo aspect ratio differs slightly from the standard 35×45 mm frame.',
+      summary: `Photo aspect ratio differs slightly from the standard ${targetW}×${targetH} mm frame.`,
       measuredValue: `${metrics.imageWidthPx} × ${metrics.imageHeightPx} px`,
       expectedRange: `${targetW}×${targetH} mm (${minWidthPx}×${minHeightPx} px min)`,
     });
@@ -265,7 +265,7 @@ export function evaluateMetricsAgainstRules(
         category: 'expression',
         title: 'Neutral Expression & Closed Mouth',
         status: 'skipped',
-        summary: 'Relaxed for children under 3 years old per Australian guidelines.',
+        summary: `Relaxed for children under 3 years old per ${rules.countryName} guidelines.`,
       });
     } else {
       const mouthOpenFail = exprPolicy.mouthClosedRequired && jawOpen > 0.18;
@@ -325,14 +325,29 @@ export function evaluateMetricsAgainstRules(
     if (!neutralColor) issues.push('coloured/tinted background');
     if (!uniformEnough) issues.push('uneven shadows or clutter');
 
+    const pureWhiteWarn =
+      Boolean(rules.background.warnIfPureWhite) &&
+      brightEnough &&
+      neutralColor &&
+      uniformEnough &&
+      meanLuminance >= 245 &&
+      meanSaturation <= 0.03;
+
     const fail = !brightEnough || !neutralColor;
     checks.push({
       id: 'background',
       category: 'background',
-      title: 'Plain White / Light Grey Background',
-      status: issues.length === 0 ? 'pass' : fail ? 'fail' : 'warn',
-      summary:
-        issues.length === 0
+      title: rules.background.title ?? 'Plain White / Light Grey Background',
+      status: pureWhiteWarn
+        ? 'warn'
+        : issues.length === 0
+          ? 'pass'
+          : fail
+            ? 'fail'
+            : 'warn',
+      summary: pureWhiteWarn
+        ? 'Background appears pure white. Official OCI guidelines prefer a plain light-coloured (off-white / light grey) background.'
+        : issues.length === 0
           ? 'Background is plain, light, and uniform.'
           : `Background issue: ${issues.join(', ')}.`,
       detail: rules.background.allowedDescriptions,

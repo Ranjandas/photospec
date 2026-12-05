@@ -140,7 +140,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({
             id="jurisdiction-select"
             value={rules.id}
             onChange={(e) => onSelectJurisdiction(e.target.value)}
-            className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
+            className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 focus:border-slate-900 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-slate-800"
           >
             {jurisdictions.map((j) => (
               <option key={j.id} value={j.id}>

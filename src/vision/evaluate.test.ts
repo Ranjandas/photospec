@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AU_PASSPORT_RULES } from '../rules/presets/au-passport';
+import { IN_OCI_RULES } from '../rules/presets/in-oci';
 import { evaluateMetricsAgainstRules, type ExtractedPhotoMetrics } from './evaluate';
 
 const COMPLIANT_METRICS: ExtractedPhotoMetrics = {
@@ -117,5 +118,74 @@ describe('Australian Passport Compliance Evaluator', () => {
       'adult'
     );
     expect(report.checks.find((c) => c.id === 'face_count')?.status).toBe('fail');
+  });
+});
+
+describe('Indian OCI Card Compliance Evaluator', () => {
+  const OCI_COMPLIANT: ExtractedPhotoMetrics = {
+    ...COMPLIANT_METRICS,
+    imageWidthPx: 650,
+    imageHeightPx: 650,
+    headHeightMm: 33.0,
+    background: {
+      meanLuminance: 215,
+      meanSaturation: 0.08,
+      luminanceStdDev: 10,
+      pixelCount: 50000,
+    },
+  };
+
+  it('passes a compliant square light-coloured OCI photo', () => {
+    const report = evaluateMetricsAgainstRules(OCI_COMPLIANT, IN_OCI_RULES, 'adult');
+    expect(report.overallStatus).toBe('pass');
+    expect(report.failCount).toBe(0);
+    expect(report.warnCount).toBe(0);
+  });
+
+  it('warns when OCI background is pure white', () => {
+    const report = evaluateMetricsAgainstRules(
+      {
+        ...OCI_COMPLIANT,
+        background: {
+          meanLuminance: 251,
+          meanSaturation: 0.01,
+          luminanceStdDev: 5,
+          pixelCount: 50000,
+        },
+      },
+      IN_OCI_RULES,
+      'adult'
+    );
+    const bgCheck = report.checks.find((c) => c.id === 'background');
+    expect(bgCheck?.status).toBe('warn');
+    expect(bgCheck?.summary).toContain('pure white');
+  });
+
+  it('warns when OCI aspect ratio is rectangular instead of 1:1 square', () => {
+    const report = evaluateMetricsAgainstRules(
+      { ...OCI_COMPLIANT, imageWidthPx: 620, imageHeightPx: 800 },
+      IN_OCI_RULES,
+      'adult'
+    );
+    expect(report.checks.find((c) => c.id === 'resolution')?.status).toBe('warn');
+  });
+
+  it('relaxes expression checks for child_under_3 under Indian OCI guidelines', () => {
+    const report = evaluateMetricsAgainstRules(
+      {
+        ...OCI_COMPLIANT,
+        blendshapes: {
+          ...OCI_COMPLIANT.blendshapes!,
+          jawOpen: 0.42,
+          mouthSmile: 0.6,
+        },
+      },
+      IN_OCI_RULES,
+      'child_under_3'
+    );
+    const exprCheck = report.checks.find((c) => c.id === 'expression');
+    expect(exprCheck?.status).toBe('skipped');
+    expect(exprCheck?.summary).toContain('India guidelines');
+    expect(report.overallStatus).toBe('pass');
   });
 });
