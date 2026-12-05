@@ -25,19 +25,21 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
   const targetH = rules.photoDimensionsMm.defaultTarget.height;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">PhotoSpec User Guide</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            PhotoSpec User Guide
+          </h1>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
             Step-by-step instructions for {rules.countryName} ({rules.documentName})
           </p>
         </div>
         <button
           type="button"
           onClick={onBackToApp}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
         >
           <ArrowLeft className="h-4 w-4" />
           {hasActivePhoto ? 'Back to Your Photo' : 'Open App'}
@@ -45,13 +47,15 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
       </div>
 
       {/* Step 1 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <Camera className="h-5 w-5 text-emerald-600" />
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <Camera className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           1. Taking a Compliant Source Photo
         </h2>
-        <p className="text-sm leading-relaxed text-slate-600">{rules.captureTip}</p>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {rules.captureTip}
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>
             <strong>Distance matters:</strong> Stand ~1.5 m from the camera so wide-angle phone
             lenses don&apos;t distort facial proportions.
@@ -67,16 +71,16 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
       </section>
 
       {/* Step 2 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <Crop className="h-5 w-5 text-emerald-600" />
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <Crop className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           2. Cropping &amp; Crown Alignment ({targetW}×{targetH} mm)
         </h2>
-        <p className="text-sm leading-relaxed text-slate-600">
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           When you upload a raw portrait, PhotoSpec automatically detects your face landmarks and
-          suggests a compliant crop. You can drag and zoom to fine-tune:
+          suggests a compliant crop. Drag, pinch, or zoom to fine-tune:
         </p>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>
             Align the <strong>top of your skull (crown)</strong>—not the top of voluminous hair—with
             the upper green line.
@@ -87,25 +91,26 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
           </li>
           <li>
             Already have a pre-cropped passport photo? Tick{' '}
-            <strong>&quot;My photo is already cropped&quot;</strong> on the Upload screen to jump
-            straight to compliance verification.
+            <strong>&quot;Already cropped to {targetW}×{targetH} mm&quot;</strong> on the Upload
+            screen to jump straight to compliance verification.
           </li>
         </ul>
       </section>
 
       {/* Step 3 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <CheckSquare className="h-5 w-5 text-emerald-600" />
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <CheckSquare className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           3. Understanding Compliance Checks
         </h2>
-        <p className="text-sm leading-relaxed text-slate-600">
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           PhotoSpec evaluates 11 on-device checks and categorizes each as{' '}
-          <strong className="text-emerald-700">Pass</strong>,{' '}
-          <strong className="text-amber-700">Check (Warning)</strong>, or{' '}
-          <strong className="text-rose-700">Fail</strong>:
+          <strong className="text-emerald-700 dark:text-emerald-400">Pass</strong>,{' '}
+          <strong className="text-amber-700 dark:text-amber-400">Check (Warning)</strong>, or{' '}
+          <strong className="text-rose-700 dark:text-rose-400">Fail</strong> (with warnings and
+          failures sorted to the top):
         </p>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>
             <strong>Crown slider:</strong> If thick or curly hair shifts the auto-detected crown
             line, use the fine-tune slider on the Verify page to place the green line on your true
@@ -123,30 +128,32 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
       </section>
 
       {/* Step 4 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <Printer className="h-5 w-5 text-emerald-600" />
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <Printer className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           4. Printing at a Local Photo Kiosk
         </h2>
-        <p className="text-sm font-medium text-slate-800">{rules.printTips.title}</p>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+          {rules.printTips.title}
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
           {rules.printTips.bullets.map((b) => (
             <li key={b}>{b}</li>
           ))}
         </ul>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Tip: If a kiosk trims edges aggressively, switch the 6×4&quot; density from 8 photos
           (4×2) to <strong>6 photos (3×2)</strong> for extra-wide outer safety margins.
         </p>
       </section>
 
       {/* Step 5 */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <Smartphone className="h-5 w-5 text-emerald-600" />
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <Smartphone className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           5. Installing PhotoSpec Offline (PWA)
         </h2>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600">
+        <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>
             <strong>iOS (Safari):</strong> Tap the <strong>Share</strong> icon, then{' '}
             <strong>Add to Home Screen</strong>.
@@ -162,8 +169,8 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
       </section>
 
       {/* Official References */}
-      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2">
-        <h3 className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+      <section className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-900">
+        <h3 className="text-xs font-semibold tracking-wide text-slate-600 uppercase dark:text-slate-300">
           Official Reference Links ({rules.countryName})
         </h3>
         <ul className="space-y-1.5">
@@ -173,7 +180,7 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
                 href={ref.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 underline decoration-slate-300 underline-offset-2 hover:text-slate-950"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 underline decoration-slate-300 underline-offset-2 hover:text-slate-950 dark:text-emerald-400 dark:decoration-emerald-800 dark:hover:text-emerald-300"
               >
                 {ref.label}
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -188,7 +195,7 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
         <button
           type="button"
           onClick={onBackToApp}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-xs hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-xs hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
         >
           <ArrowLeft className="h-4 w-4" />
           {hasActivePhoto ? 'Return to Your Photo' : 'Start Verifying a Photo'}
