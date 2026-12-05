@@ -172,10 +172,10 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300"
         >
           <ArrowLeft className="h-4 w-4" />
-          Verify
+          Check
         </button>
         <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-          Print Sheet (4/4)
+          Export (4/4)
         </span>
         <button
           type="button"

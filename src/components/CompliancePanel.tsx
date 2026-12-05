@@ -188,7 +188,7 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
           {canAdjustCrop ? 'Crop' : 'Upload'}
         </button>
         <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
-          Compliance (3/4)
+          Check (3/4)
         </span>
         <button
           type="button"
@@ -232,7 +232,7 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
             onClick={onProceedToPrint}
             className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
-            Arrange Print Sheet
+            Export &amp; Print
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -466,7 +466,7 @@ export const CompliancePanel: React.FC<CompliancePanelProps> = ({
               onClick={onProceedToPrint}
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
-              Arrange Print Sheet
+              Export &amp; Print
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

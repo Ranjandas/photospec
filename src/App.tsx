@@ -44,8 +44,8 @@ type Step = 'upload' | 'camera' | 'crop' | 'verify' | 'print';
 const STEPS: { id: Step; label: string }[] = [
   { id: 'upload', label: '1. Capture / Upload' },
   { id: 'crop', label: '2. Crop' },
-  { id: 'verify', label: '3. Verify' },
-  { id: 'print', label: '4. Print Sheet' },
+  { id: 'verify', label: '3. Check' },
+  { id: 'print', label: '4. Export' },
 ];
 
 const NAV_ITEMS: { id: Page; label: string; icon: React.ReactNode }[] = [
@@ -367,7 +367,7 @@ export const App: React.FC = () => {
                 PhotoSpec
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                Passport Verifier &amp; Print Sheet
+                Passport, Visa &amp; ID Photo Studio
               </div>
             </div>
           </button>
@@ -541,14 +541,14 @@ export const App: React.FC = () => {
                         onClick={() => void runVerification(passportCanvas, crownYOverride)}
                         className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900"
                       >
-                        Retry Verification
+                        Retry Check
                       </button>
                       <button
                         type="button"
                         onClick={() => setStep('print')}
                         className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >
-                        Skip to Print Sheet
+                        Skip to Export
                       </button>
                     </div>
                   </div>

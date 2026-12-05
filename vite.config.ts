@@ -30,10 +30,10 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['icons/icon.svg', 'models/*', 'wasm/*'],
         manifest: {
-          name: 'PhotoSpec — Passport Photo Verifier & Print Sheet',
+          name: 'PhotoSpec — Passport, Visa & ID Photo Studio',
           short_name: 'PhotoSpec',
           description:
-            '100% private, on-device passport photo compliance verifier and 300 DPI print-sheet builder.',
+            '100% private, on-device passport, visa, and ID photo studio with guided camera capture, compliance pre-checks, digital portal exports, and 300 DPI print sheets.',
           theme_color: '#0f172a',
           background_color: '#f8fafc',
           display: 'standalone',
