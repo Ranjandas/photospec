@@ -1,5 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BookOpen, Home, Info, Lock, ShieldCheck, Sliders } from 'lucide-react';
+import {
+  BookOpen,
+  Home,
+  Info,
+  Lock,
+  Monitor,
+  Moon,
+  ShieldCheck,
+  Sliders,
+  Sun,
+} from 'lucide-react';
 import {
   DEFAULT_JURISDICTION_ID,
   getJurisdiction,
@@ -14,6 +24,7 @@ import {
 } from './vision/autoCrop';
 import { getFaceLandmarker } from './vision/mediapipe';
 import { analyzePassportCanvas } from './vision/evaluate';
+import { useTheme } from './hooks/useTheme';
 import { UploadStep } from './components/UploadStep';
 import { CropAdjustStep } from './components/CropAdjustStep';
 import { CompliancePanel } from './components/CompliancePanel';
@@ -33,10 +44,10 @@ const STEPS: { id: Step; label: string }[] = [
 ];
 
 const NAV_ITEMS: { id: Page; label: string; icon: React.ReactNode }[] = [
-  { id: 'home', label: 'Home', icon: <Home className="h-3.5 w-3.5" /> },
-  { id: 'app', label: 'App', icon: <Sliders className="h-3.5 w-3.5" /> },
-  { id: 'guide', label: 'User Guide', icon: <BookOpen className="h-3.5 w-3.5" /> },
-  { id: 'about', label: 'About', icon: <Info className="h-3.5 w-3.5" /> },
+  { id: 'home', label: 'Home', icon: <Home className="h-4 w-4" /> },
+  { id: 'app', label: 'App', icon: <Sliders className="h-4 w-4" /> },
+  { id: 'guide', label: 'Guide', icon: <BookOpen className="h-4 w-4" /> },
+  { id: 'about', label: 'About', icon: <Info className="h-4 w-4" /> },
 ];
 
 function parseHashPage(): Page {
@@ -64,6 +75,7 @@ function loadImageFromFile(file: File): Promise<HTMLImageElement> {
 }
 
 export const App: React.FC = () => {
+  const { theme, resolvedTheme, setTheme, cycleTheme } = useTheme();
   const [page, setPage] = useState<Page>(() => parseHashPage());
   const [step, setStep] = useState<Step>('upload');
   const [jurisdictionId, setJurisdictionId] = useState(DEFAULT_JURISDICTION_ID);
@@ -84,6 +96,8 @@ export const App: React.FC = () => {
   const rules = getJurisdiction(jurisdictionId);
   const jurisdictions = listJurisdictions();
   const hasActivePhoto = Boolean(sourceImage || passportCanvas);
+  const isLockedAppShell = page === 'app';
+  const isFocusedMobileEditor = page === 'app' && step !== 'upload';
 
   const navigate = useCallback((next: Page) => {
     setPage(next);
@@ -125,7 +139,6 @@ export const App: React.FC = () => {
     [rules, profile]
   );
 
-  // Re-run verification smoothly when the user drags the crown fine-tune slider
   useEffect(() => {
     if (page === 'app' && step === 'verify' && passportCanvas && crownYOverride !== undefined) {
       const timer = setTimeout(() => {
@@ -159,7 +172,6 @@ export const App: React.FC = () => {
         return;
       }
 
-      // Auto-detect face on raw portrait to propose a compliant crop
       let landmarks = null;
       try {
         const landmarker = await getFaceLandmarker();
@@ -211,24 +223,78 @@ export const App: React.FC = () => {
   const activeStepIndex = STEPS.findIndex((s) => s.id === step);
   const issuesUrl = `${__REPO_URL__.replace(/\/$/, '')}/issues`;
 
+  const themeIcon =
+    theme === 'system' ? (
+      <Monitor className="h-4 w-4" />
+    ) : resolvedTheme === 'dark' ? (
+      <Moon className="h-4 w-4" />
+    ) : (
+      <Sun className="h-4 w-4" />
+    );
+
+  const themeLabel =
+    theme === 'system' ? 'Theme: System' : theme === 'dark' ? 'Theme: Dark' : 'Theme: Light';
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <div
+      className={
+        isLockedAppShell
+          ? 'flex h-[100dvh] flex-col overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:h-auto md:min-h-screen md:overflow-visible'
+          : 'flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100'
+      }
+    >
+      {/* Compact 48px Mobile Header (hidden during focused Crop/Verify/Print steps) */}
+      {!isFocusedMobileEditor && (
+        <header className="sticky top-0 z-20 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
+          <div className="flex h-12 items-center justify-between px-4">
+            <button
+              type="button"
+              onClick={() => navigate('home')}
+              className="flex items-center gap-2 text-left"
+            >
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-emerald-600">
+                <ShieldCheck className="h-4 w-4 text-emerald-400 dark:text-white" />
+              </div>
+              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                PhotoSpec
+              </span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <Lock className="h-3 w-3" />
+                On-Device
+              </span>
+              <button
+                type="button"
+                onClick={cycleTheme}
+                aria-label={themeLabel}
+                title={themeLabel}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {themeIcon}
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
+
+      {/* Desktop Header */}
+      <header className="sticky top-0 z-20 hidden border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 md:block">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3">
           <button
             type="button"
             onClick={() => navigate('home')}
             className="flex items-center gap-2.5 text-left"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
-              <ShieldCheck className="h-5 w-5 text-emerald-400" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs dark:bg-emerald-600">
+              <ShieldCheck className="h-5 w-5 text-emerald-400 dark:text-white" />
             </div>
             <div>
-              <div className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+              <div className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 PhotoSpec
               </div>
-              <div className="text-[11px] text-slate-500">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 Passport Verifier &amp; Print Sheet
               </div>
             </div>
@@ -243,29 +309,41 @@ export const App: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition ${
                     active
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-slate-900 text-white shadow-xs dark:bg-slate-100 dark:text-slate-900'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span>{item.id === 'guide' ? 'User Guide' : item.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 md:inline-flex">
-            <Lock className="h-3.5 w-3.5" />
-            On-Device • Zero Uploads
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <Lock className="h-3.5 w-3.5" />
+              On-Device • Zero Uploads
+            </div>
+            <button
+              type="button"
+              onClick={cycleTheme}
+              aria-label={themeLabel}
+              title={themeLabel}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              {themeIcon}
+              <span className="capitalize">{theme}</span>
+            </button>
           </div>
         </div>
 
-        {/* App Workflow Stepper (visible only inside the App view) */}
+        {/* Desktop Workflow Stepper */}
         {page === 'app' && (
-          <div className="border-t border-slate-100 bg-slate-50/80">
-            <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 overflow-x-auto px-4 py-2 sm:px-6">
+          <div className="border-t border-slate-100 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-6 py-2">
               <div className="flex items-center gap-2">
                 {STEPS.map((s, idx) => {
                   const isCurrent = s.id === step;
@@ -276,10 +354,10 @@ export const App: React.FC = () => {
                       key={s.id}
                       className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
                         isCurrent
-                          ? 'bg-slate-900 text-white'
+                          ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
                           : isDone
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'text-slate-400'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : 'text-slate-400 dark:text-slate-500'
                       } ${skippedCrop ? 'line-through opacity-50' : ''}`}
                     >
                       {s.label}
@@ -290,7 +368,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('guide')}
-                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 Need help?
@@ -301,7 +379,13 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        className={
+          isLockedAppShell
+            ? 'flex min-h-0 flex-1 flex-col overflow-hidden md:mx-auto md:block md:w-full md:max-w-5xl md:overflow-visible md:px-6 md:py-8'
+            : 'mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-24 sm:px-6 md:py-8'
+        }
+      >
         {page === 'home' && (
           <HomePage
             jurisdictions={jurisdictions}
@@ -322,6 +406,8 @@ export const App: React.FC = () => {
         {page === 'about' && (
           <AboutPage
             hasActivePhoto={hasActivePhoto}
+            theme={theme}
+            onChangeTheme={setTheme}
             onBackToApp={() => navigate('app')}
           />
         )}
@@ -357,29 +443,31 @@ export const App: React.FC = () => {
             )}
 
             {step === 'verify' && passportCanvas && !report && (
-              <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+              <div className="mx-auto my-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900">
                 {error ? (
                   <div className="space-y-4">
-                    <p className="text-sm font-medium text-rose-700">{error}</p>
+                    <p className="text-sm font-medium text-rose-700 dark:text-rose-400">
+                      {error}
+                    </p>
                     <div className="flex justify-center gap-3">
                       <button
                         type="button"
                         onClick={() => void runVerification(passportCanvas, crownYOverride)}
-                        className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                        className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900"
                       >
                         Retry Verification
                       </button>
                       <button
                         type="button"
                         onClick={() => setStep('print')}
-                        className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >
                         Skip to Print Sheet
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
                     Running on-device compliance checks…
                   </p>
                 )}
@@ -421,25 +509,54 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-500 sm:px-6">
+      {/* Mobile Bottom Tab Bar (visible on Home, Guide, About, and Upload step) */}
+      {!isFocusedMobileEditor && (
+        <nav
+          aria-label="Mobile bottom navigation"
+          className={`${
+            isLockedAppShell ? 'shrink-0' : 'fixed inset-x-0 bottom-0 z-30'
+          } grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden`}
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = page === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.id)}
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-xs font-semibold transition ${
+                  active
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Desktop Footer */}
+      <footer className="hidden border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:block">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-4 text-xs text-slate-500 dark:text-slate-400">
           <div>
-            <strong>PhotoSpec</strong> v{__APP_VERSION__} • Released {__RELEASE_DATE__} • MIT
-            License
+            <strong className="text-slate-700 dark:text-slate-200">PhotoSpec</strong> v
+            {__APP_VERSION__} • Released {__RELEASE_DATE__} • MIT License
           </div>
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => navigate('guide')}
-              className="hover:text-slate-900"
+              className="hover:text-slate-900 dark:hover:text-slate-100"
             >
               User Guide
             </button>
             <button
               type="button"
               onClick={() => navigate('about')}
-              className="hover:text-slate-900"
+              className="hover:text-slate-900 dark:hover:text-slate-100"
             >
               About
             </button>
@@ -447,7 +564,7 @@ export const App: React.FC = () => {
               href={issuesUrl}
               target="_blank"
               rel="noreferrer"
-              className="hover:text-slate-900"
+              className="hover:text-slate-900 dark:hover:text-slate-100"
             >
               Report Issue
             </a>
