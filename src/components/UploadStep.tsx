@@ -25,6 +25,7 @@ interface UploadStepProps {
   alreadyCropped: boolean;
   onChangeAlreadyCropped: (val: boolean) => void;
   onFileSelected: (file: File) => void;
+  onOpenCamera: () => void;
   isLoading: boolean;
   error: string | null;
 }
@@ -38,6 +39,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({
   alreadyCropped,
   onChangeAlreadyCropped,
   onFileSelected,
+  onOpenCamera,
   isLoading,
   error,
 }) => {
@@ -218,23 +220,43 @@ export const UploadStep: React.FC<UploadStepProps> = ({
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm transition group-hover:scale-105 dark:bg-emerald-600 md:h-14 md:w-14">
-          <ImagePlus className="h-6 w-6 md:h-7 md:w-7" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm transition group-hover:scale-105 dark:bg-emerald-600 md:h-14 md:w-14">
+          <Camera className="h-5 w-5 md:h-7 md:w-7" />
         </div>
-        <h3 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100 md:mt-4 md:text-lg">
+        <h3 className="mt-2.5 text-base font-semibold text-slate-900 dark:text-slate-100 md:mt-4 md:text-lg">
           {isLoading
             ? 'Loading photo & vision models…'
-            : 'Select a Portrait or Passport Photo'}
+            : 'Take or Upload a Portrait Photo'}
         </h3>
         <p className="mx-auto mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400 md:mt-1.5 md:text-sm">
-          Tap to pick from Gallery or Camera (JPEG, PNG, or WebP).
+          Use the Smart Guided Camera for live framing, or upload from Gallery (JPEG, PNG, WebP).
         </p>
 
-        <div className="mt-4 md:mt-6">
-          <span className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white shadow-xs group-hover:bg-slate-800 dark:bg-emerald-600 dark:group-hover:bg-emerald-500 md:text-sm">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 md:mt-6">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenCamera();
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 md:px-5 md:text-sm"
+          >
             <Camera className="h-4 w-4" />
-            Choose Photo
-          </span>
+            Open Smart Camera
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={(e) => {
+              e.stopPropagation();
+              inputRef.current?.click();
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 md:px-5 md:text-sm"
+          >
+            <ImagePlus className="h-4 w-4" />
+            Upload Photo
+          </button>
         </div>
       </div>
 

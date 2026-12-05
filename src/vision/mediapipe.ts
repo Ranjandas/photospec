@@ -16,6 +16,7 @@ const SELFIE_SEGMENTER_MODEL =
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
 let faceLandmarkerPromise: Promise<FaceLandmarker> | null = null;
+let videoFaceLandmarkerPromise: Promise<FaceLandmarker> | null = null;
 let imageSegmenterPromise: Promise<ImageSegmenter> | null = null;
 
 async function isBinaryAssetAvailable(localPath: string): Promise<boolean> {
@@ -81,6 +82,43 @@ export async function getFaceLandmarker(): Promise<FaceLandmarker> {
     });
   }
   return faceLandmarkerPromise;
+}
+
+export async function getVideoFaceLandmarker(): Promise<FaceLandmarker> {
+  if (!videoFaceLandmarkerPromise) {
+    videoFaceLandmarkerPromise = (async () => {
+      const vision = await resolveVisionTasks();
+      const modelAssetPath = await resolveModelPath(
+        LOCAL_FACE_MODEL,
+        FACE_LANDMARKER_MODEL
+      );
+      return FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath,
+          delegate: 'GPU',
+        },
+        runningMode: 'VIDEO',
+        numFaces: 2,
+        outputFaceBlendshapes: true,
+        outputFacialTransformationMatrixes: true,
+      }).catch(async () => {
+        return FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath,
+            delegate: 'CPU',
+          },
+          runningMode: 'VIDEO',
+          numFaces: 2,
+          outputFaceBlendshapes: true,
+          outputFacialTransformationMatrixes: true,
+        });
+      });
+    })().catch((err) => {
+      videoFaceLandmarkerPromise = null;
+      throw err;
+    });
+  }
+  return videoFaceLandmarkerPromise;
 }
 
 export async function getImageSegmenter(): Promise<ImageSegmenter> {
