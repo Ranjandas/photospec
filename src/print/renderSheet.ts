@@ -1,4 +1,8 @@
-import type { CutGuideStyle, SheetGridLayout } from './layouts';
+import {
+  computeOuterTrimMarks,
+  type CutGuideStyle,
+  type SheetGridLayout,
+} from './layouts';
 
 export interface RenderSheetOptions {
   cutGuides: CutGuideStyle;
@@ -7,6 +11,8 @@ export interface RenderSheetOptions {
 
 /**
  * Renders the tiled passport photo print sheet onto a 300 DPI offscreen canvas.
+ * Cut guides are always drawn strictly outside the photo rectangles so zero ink
+ * ever lands on a submitted passport photo.
  */
 export function renderPrintSheetCanvas(
   passportCanvas: HTMLCanvasElement,
@@ -20,7 +26,12 @@ export function renderPrintSheetCanvas(
   const ctx = sheet.getContext('2d');
   if (!ctx) throw new Error('Unable to create 2D context for print sheet');
 
-  ctx.fillStyle = options.backgroundColor ?? '#ffffff';
+  const sheetBg =
+    !layout.preset.isSinglePhoto && options.cutGuides === 'tinted_edge'
+      ? '#e2e8f0'
+      : (options.backgroundColor ?? '#ffffff');
+
+  ctx.fillStyle = sheetBg;
   ctx.fillRect(0, 0, sheet.width, sheet.height);
 
   ctx.imageSmoothingEnabled = true;
@@ -42,58 +53,27 @@ export function renderPrintSheetCanvas(
         layout.photoWidthPx,
         layout.photoHeightPx
       );
-
-      if (!layout.preset.isSinglePhoto && options.cutGuides !== 'none') {
-        drawCutGuide(ctx, x, y, layout.photoWidthPx, layout.photoHeightPx, options.cutGuides);
-      }
     }
   }
 
-  return sheet;
-}
-
-function drawCutGuide(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  style: Exclude<CutGuideStyle, 'none'>
-) {
-  ctx.save();
-  if (style === 'hairline') {
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  } else if (style === 'crop_marks') {
-    ctx.strokeStyle = 'rgba(71, 85, 105, 0.85)';
+  if (
+    !layout.preset.isSinglePhoto &&
+    (options.cutGuides === 'trim_marks' || options.cutGuides === 'tinted_edge')
+  ) {
+    const marks = computeOuterTrimMarks(layout);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.9)';
     ctx.lineWidth = 1.5;
-    const len = Math.max(8, Math.round(Math.min(w, h) * 0.035));
-
     ctx.beginPath();
-    // Top-left
-    ctx.moveTo(x - 2, y);
-    ctx.lineTo(x + len, y);
-    ctx.moveTo(x, y - 2);
-    ctx.lineTo(x, y + len);
-    // Top-right
-    ctx.moveTo(x + w + 2, y);
-    ctx.lineTo(x + w - len, y);
-    ctx.moveTo(x + w, y - 2);
-    ctx.lineTo(x + w, y + len);
-    // Bottom-left
-    ctx.moveTo(x - 2, y + h);
-    ctx.lineTo(x + len, y + h);
-    ctx.moveTo(x, y + h + 2);
-    ctx.lineTo(x, y + h - len);
-    // Bottom-right
-    ctx.moveTo(x + w + 2, y + h);
-    ctx.lineTo(x + w - len, y + h);
-    ctx.moveTo(x + w, y + h + 2);
-    ctx.lineTo(x + w, y + h - len);
+    for (const seg of marks) {
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+    }
     ctx.stroke();
+    ctx.restore();
   }
-  ctx.restore();
+
+  return sheet;
 }
 
 export async function downloadCanvas(

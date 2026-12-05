@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeSheetGridLayout, mmToPx } from './layouts';
+import { computeOuterTrimMarks, computeSheetGridLayout, mmToPx } from './layouts';
 
 describe('Print Sheet 300 DPI Layout Math', () => {
   it('converts millimetres to 300 DPI pixels accurately', () => {
@@ -49,5 +49,44 @@ describe('Print Sheet 300 DPI Layout Math', () => {
     expect(layout.canvasHeightPx).toBe(531);
     expect(layout.outerMarginXMm).toBe(0);
     expect(layout.outerMarginYMm).toBe(0);
+  });
+
+  it('places all outer trim marks strictly outside the photo grid on 6x4"', () => {
+    const layout = computeSheetGridLayout('6x4', 35, 45, { dpi: 300, gapMm: 1.0 });
+    const marks = computeOuterTrimMarks(layout);
+    expect(marks.length).toBeGreaterThan(0);
+
+    const gridRight =
+      layout.offsetX + layout.cols * layout.photoWidthPx + (layout.cols - 1) * layout.gapPx;
+    const gridBottom =
+      layout.offsetY + layout.rows * layout.photoHeightPx + (layout.rows - 1) * layout.gapPx;
+
+    for (const seg of marks) {
+      const isVertical = seg.x1 === seg.x2;
+      const isHorizontal = seg.y1 === seg.y2;
+      expect(isVertical || isHorizontal).toBe(true);
+
+      if (isVertical) {
+        const minY = Math.min(seg.y1, seg.y2);
+        const maxY = Math.max(seg.y1, seg.y2);
+        expect(maxY < layout.offsetY || minY > gridBottom).toBe(true);
+      } else {
+        const minX = Math.min(seg.x1, seg.x2);
+        const maxX = Math.max(seg.x1, seg.x2);
+        expect(maxX < layout.offsetX || minX > gridRight).toBe(true);
+      }
+    }
+  });
+
+  it('deduplicates shared cut edges when gapMm is 0', () => {
+    const layout = computeSheetGridLayout('6x4', 35, 45, { dpi: 300, gapMm: 0 });
+    const marks = computeOuterTrimMarks(layout);
+    // 4 cols -> 5 unique X lines (top+bottom = 10), 2 rows -> 3 unique Y lines (left+right = 6)
+    expect(marks.length).toBe(16);
+  });
+
+  it('produces zero trim marks for single digital photo export', () => {
+    const layout = computeSheetGridLayout('single', 35, 45, { dpi: 300 });
+    expect(computeOuterTrimMarks(layout)).toEqual([]);
   });
 });

@@ -19,10 +19,14 @@ import type { ApplicantProfile, ComplianceReport } from './rules/types';
 import {
   computeCenteredAspectCrop,
   computeSuggestedCrop,
+  findHeadTopYFromMask,
+  LANDMARK_FOREHEAD,
+  LANDMARK_LEFT_CHEEK,
+  LANDMARK_RIGHT_CHEEK,
   renderCroppedCanvas,
   type CropRect,
 } from './vision/autoCrop';
-import { getFaceLandmarker } from './vision/mediapipe';
+import { getFaceLandmarker, getImageSegmenter } from './vision/mediapipe';
 import { analyzePassportCanvas } from './vision/evaluate';
 import { useTheme } from './hooks/useTheme';
 import { UploadStep } from './components/UploadStep';
@@ -173,10 +177,41 @@ export const App: React.FC = () => {
       }
 
       let landmarks = null;
+      let headTopYNorm: number | null = null;
       try {
-        const landmarker = await getFaceLandmarker();
+        const [landmarker, segmenter] = await Promise.all([
+          getFaceLandmarker(),
+          getImageSegmenter().catch(() => null),
+        ]);
         const detection = landmarker.detect(img);
         landmarks = detection.faceLandmarks[0] ?? null;
+
+        if (landmarks && segmenter) {
+          try {
+            const seg = segmenter.segment(img);
+            if (seg.categoryMask) {
+              const mask = new Uint8Array(seg.categoryMask.getAsUint8Array());
+              const maskW = seg.categoryMask.width || img.naturalWidth;
+              const maskH = seg.categoryMask.height || img.naturalHeight;
+              const leftX = landmarks[LANDMARK_LEFT_CHEEK]?.x ?? 0.35;
+              const rightX = landmarks[LANDMARK_RIGHT_CHEEK]?.x ?? 0.65;
+              const centerX = (leftX + rightX) * 0.5;
+              const halfW = Math.max(0.1, Math.abs(rightX - leftX) * 0.6);
+              const foreheadY = landmarks[LANDMARK_FOREHEAD]?.y ?? 0.25;
+              headTopYNorm = findHeadTopYFromMask(
+                mask,
+                maskW,
+                maskH,
+                centerX,
+                halfW,
+                foreheadY
+              );
+            }
+            seg.close();
+          } catch {
+            headTopYNorm = null;
+          }
+        }
       } catch {
         // Fallback to centered aspect crop if model load fails
       }
@@ -185,7 +220,14 @@ export const App: React.FC = () => {
         rules.photoDimensionsMm.defaultTarget.width /
         rules.photoDimensionsMm.defaultTarget.height;
       const autoCrop = landmarks
-        ? computeSuggestedCrop(img.naturalWidth, img.naturalHeight, landmarks, rules, profile)
+        ? computeSuggestedCrop(
+            img.naturalWidth,
+            img.naturalHeight,
+            landmarks,
+            rules,
+            profile,
+            headTopYNorm
+          )
         : computeCenteredAspectCrop(img.naturalWidth, img.naturalHeight, targetAspect);
 
       setSuggestedCrop(autoCrop);
