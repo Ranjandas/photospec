@@ -68,7 +68,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                 PhotoSpec
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                100% On-Device Passport Photo Verifier &amp; Print-Sheet PWA
+                100% On-Device Passport, Visa &amp; ID Photo Studio
               </p>
             </div>
           </div>

@@ -33,12 +33,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           100% On-Device PWA • Zero Server Uploads
         </div>
         <h1 className="mt-5 max-w-2xl text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">
-          Verify passport photos &amp; build print-ready sheets right in your browser.
+          Capture, check &amp; export passport, visa, and ID photos right in your browser.
         </h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300 sm:text-base">
-          <strong>PhotoSpec</strong> checks head size, pose, expression, background uniformity,
-          lighting, and 300 DPI sharpness locally on your device—then arranges your verified photo
-          onto 6×4&quot;, 5×7&quot;, 6×8&quot;, or A4 sheets ready for local print kiosks.
+          <strong>PhotoSpec</strong> guides your shot with a smart camera or checks an existing
+          photo for head size, pose, expression, background, lighting, and 300 DPI sharpness
+          locally on your device—then exports digital portal files or 6×4&quot;, 5×7&quot;, 6×8&quot;,
+          and A4 print sheets.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -82,11 +83,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
-            Non-Destructive Verification
+            Honest Pre-Check, Zero Retouching
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            No retouching or fake background swaps—only exact geometric cropping and honest
-            Pass/Warn/Fail checks for Adult and Child (&lt;3) profiles.
+            No retouching or fake background swaps—only exact geometric cropping and transparent
+            Pass/Warn/Fail compliance checks for official photo specs.
           </p>
         </div>
 
@@ -95,11 +96,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             <Printer className="h-5 w-5" />
           </div>
           <h2 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-100">
-            Kiosk-Ready 300 DPI Sheets
+            Print Sheets &amp; Digital Exports
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Tile up to 8 photos onto a 6×4&quot; print with built-in safe outer margins against
-            kiosk overscan cropping and optional corner crop marks.
+            Export single portal-ready JPEGs or tile up to 8 photos onto a 300 DPI 6×4&quot; print
+            sheet with safe outer margins and optional external trim marks.
           </p>
         </div>
       </section>
@@ -153,7 +154,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={onLaunchApp}
             className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
           >
-            Start verifying a photo
+            Start a photo session
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>

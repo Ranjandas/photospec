@@ -1,10 +1,11 @@
 # PhotoSpec
 
-100% on-device Progressive Web App (PWA) for verifying passport photo compliance and generating 300 DPI print sheets (6×4", 5×7", 6×8", A4, and single digital photos).
+100% on-device Progressive Web App (PWA) for capturing, checking, and exporting passport, visa, and ID photos—producing digital portal uploads and 300 DPI print sheets (6×4", 5×7", 6×8", A4).
 
 ## Highlights
 - **Zero Server Uploads:** Face landmarking, background segmentation, lighting analysis, and 300 DPI canvas rendering all run locally in the browser via WebAssembly/WebGL.
-- **Extensible Jurisdiction Rules:** Declarative rule presets (`src/rules/presets/`), shipping with **Australia (Australian Passport — Adult & Child <3)** and ready for additional countries.
+- **Smart Guided Camera:** Real-time on-device face framing, pose, lighting, and background clutter coaching with toggleable auto-capture for both mobile cameras and desktop webcams.
+- **Extensible Jurisdiction Rules:** Declarative rule presets (`src/rules/presets/`), shipping with **Australia (Australian Passport — Adult & Child <3)** and **India (OCI Card — 51×51 mm)**, and ready for additional countries.
 - **Unified Website & Offline User Guide:** Includes Home, App, User Guide, and About views in a single installable PWA.
 
 ## Development
