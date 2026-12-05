@@ -30,6 +30,7 @@ import { getFaceLandmarker, getImageSegmenter } from './vision/mediapipe';
 import { analyzePassportCanvas } from './vision/evaluate';
 import { useTheme } from './hooks/useTheme';
 import { UploadStep } from './components/UploadStep';
+import { SmartCameraStep } from './components/SmartCameraStep';
 import { CropAdjustStep } from './components/CropAdjustStep';
 import { CompliancePanel } from './components/CompliancePanel';
 import { PrintSheetStep } from './components/PrintSheetStep';
@@ -38,10 +39,10 @@ import { UserGuidePage } from './components/UserGuidePage';
 import { AboutPage } from './components/AboutPage';
 
 type Page = 'home' | 'app' | 'guide' | 'about';
-type Step = 'upload' | 'crop' | 'verify' | 'print';
+type Step = 'upload' | 'camera' | 'crop' | 'verify' | 'print';
 
 const STEPS: { id: Step; label: string }[] = [
-  { id: 'upload', label: '1. Upload' },
+  { id: 'upload', label: '1. Capture / Upload' },
   { id: 'crop', label: '2. Crop' },
   { id: 'verify', label: '3. Verify' },
   { id: 'print', label: '4. Print Sheet' },
@@ -152,30 +153,8 @@ export const App: React.FC = () => {
     }
   }, [page, step, passportCanvas, crownYOverride, runVerification]);
 
-  const handleFileSelected = async (file: File) => {
-    setIsLoading(true);
-    setError(null);
-    setCrownYOverride(undefined);
-    setManualChecks({});
-
-    try {
-      const img = await loadImageFromFile(file);
-      setSourceImage(img);
-
-      if (alreadyCropped) {
-        const fullCanvas = renderCroppedCanvas(img, {
-          x: 0,
-          y: 0,
-          width: img.naturalWidth,
-          height: img.naturalHeight,
-        });
-        setPassportCanvas(fullCanvas);
-        const nextReport = await analyzePassportCanvas(fullCanvas, rules, profile);
-        setReport(nextReport);
-        setStep('verify');
-        return;
-      }
-
+  const detectSuggestedCropForImage = useCallback(
+    async (img: HTMLImageElement): Promise<CropRect> => {
       let landmarks = null;
       let headTopYNorm: number | null = null;
       try {
@@ -219,7 +198,7 @@ export const App: React.FC = () => {
       const targetAspect =
         rules.photoDimensionsMm.defaultTarget.width /
         rules.photoDimensionsMm.defaultTarget.height;
-      const autoCrop = landmarks
+      return landmarks
         ? computeSuggestedCrop(
             img.naturalWidth,
             img.naturalHeight,
@@ -229,12 +208,63 @@ export const App: React.FC = () => {
             headTopYNorm
           )
         : computeCenteredAspectCrop(img.naturalWidth, img.naturalHeight, targetAspect);
+    },
+    [rules, profile]
+  );
 
+  const handleFileSelected = async (file: File) => {
+    setIsLoading(true);
+    setError(null);
+    setCrownYOverride(undefined);
+    setManualChecks({});
+
+    try {
+      const img = await loadImageFromFile(file);
+      setSourceImage(img);
+
+      if (alreadyCropped) {
+        const fullCanvas = renderCroppedCanvas(img, {
+          x: 0,
+          y: 0,
+          width: img.naturalWidth,
+          height: img.naturalHeight,
+        });
+        setPassportCanvas(fullCanvas);
+        const nextReport = await analyzePassportCanvas(fullCanvas, rules, profile);
+        setReport(nextReport);
+        setStep('verify');
+        return;
+      }
+
+      const autoCrop = await detectSuggestedCropForImage(img);
       setSuggestedCrop(autoCrop);
       setActiveCrop(autoCrop);
       setStep('crop');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load image.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCameraCaptured = async (img: HTMLImageElement) => {
+    setIsLoading(true);
+    setError(null);
+    setAlreadyCropped(false);
+    setCrownYOverride(undefined);
+    setManualChecks({});
+    setSourceImage(img);
+
+    try {
+      const autoCrop = await detectSuggestedCropForImage(img);
+      setSuggestedCrop(autoCrop);
+      setActiveCrop(autoCrop);
+      const cropped = renderCroppedCanvas(img, autoCrop);
+      setPassportCanvas(cropped);
+      setStep('verify');
+      await runVerification(cropped, undefined);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to process captured photo.');
     } finally {
       setIsLoading(false);
     }
@@ -262,7 +292,7 @@ export const App: React.FC = () => {
     setStep('upload');
   };
 
-  const activeStepIndex = STEPS.findIndex((s) => s.id === step);
+  const activeStepIndex = step === 'camera' ? 0 : STEPS.findIndex((s) => s.id === step);
   const issuesUrl = `${__REPO_URL__.replace(/\/$/, '')}/issues`;
 
   const themeIcon =
@@ -466,8 +496,22 @@ export const App: React.FC = () => {
                 alreadyCropped={alreadyCropped}
                 onChangeAlreadyCropped={setAlreadyCropped}
                 onFileSelected={handleFileSelected}
+                onOpenCamera={() => {
+                  setError(null);
+                  setStep('camera');
+                }}
                 isLoading={isLoading}
                 error={error}
+              />
+            )}
+
+            {step === 'camera' && (
+              <SmartCameraStep
+                rules={rules}
+                profile={profile}
+                onCancel={() => setStep('upload')}
+                onFallbackToUpload={() => setStep('upload')}
+                onPhotoCaptured={handleCameraCaptured}
               />
             )}
 

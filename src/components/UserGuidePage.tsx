@@ -57,6 +57,11 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
         </p>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-600 dark:text-slate-300">
           <li>
+            <strong>Smart Guided Camera:</strong> Tap <strong>Open Smart Camera</strong> for live
+            head-size, alignment, and pose coaching with optional Auto-Capture (uses rear camera by
+            default on mobile, or lets you pick built-in/USB webcams on laptops).
+          </li>
+          <li>
             <strong>Distance matters:</strong> Stand ~1.5 m from the camera so wide-angle phone
             lenses don&apos;t distort facial proportions.
           </li>
