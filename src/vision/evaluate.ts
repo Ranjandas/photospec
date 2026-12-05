@@ -10,6 +10,7 @@ import {
 } from '../rules/registry';
 import {
   estimateCrownY,
+  findHeadTopYFromMask,
   LANDMARK_CHIN,
   LANDMARK_FOREHEAD,
   LANDMARK_LEFT_CHEEK,
@@ -435,6 +436,24 @@ export async function analyzePassportCanvas(
     faceCount,
   };
 
+  // Background & head-top segmentation via ImageSegmenter (with border-strip fallback)
+  let categoryMask: Uint8Array | null = null;
+  let maskWidth = canvas.width;
+  let maskHeight = canvas.height;
+  if (segmenter) {
+    try {
+      const seg = segmenter.segment(canvas);
+      if (seg.categoryMask) {
+        categoryMask = new Uint8Array(seg.categoryMask.getAsUint8Array());
+        maskWidth = seg.categoryMask.width || canvas.width;
+        maskHeight = seg.categoryMask.height || canvas.height;
+      }
+      seg.close();
+    } catch {
+      categoryMask = null;
+    }
+  }
+
   if (faceCount >= 1) {
     const lm = faceResult.faceLandmarks[0];
     const chin = lm[LANDMARK_CHIN];
@@ -444,16 +463,27 @@ export async function analyzePassportCanvas(
     const leftEye = lm[LANDMARK_LEFT_EYE_CENTER] ?? lm[159];
     const rightEye = lm[LANDMARK_RIGHT_EYE_CENTER] ?? lm[386];
 
+    const faceCenterX = (leftCheek.x + rightCheek.x) * 0.5;
+    const faceHalfW = Math.max(0.1, Math.abs(rightCheek.x - leftCheek.x) * 0.6);
+    const headTopYNorm = findHeadTopYFromMask(
+      categoryMask,
+      maskWidth,
+      maskHeight,
+      faceCenterX,
+      faceHalfW,
+      forehead.y
+    );
+    const eyeCenterY = (leftEye.y + rightEye.y) * 0.5;
+
     const crownY =
       crownYOverrideNorm !== undefined
         ? crownYOverrideNorm
-        : estimateCrownY(forehead.y, chin.y);
+        : estimateCrownY(forehead.y, chin.y, eyeCenterY, headTopYNorm);
 
     const headHeightRatio = Math.max(0.05, chin.y - crownY);
     const targetHeightMm = rules.photoDimensionsMm.defaultTarget.height;
     metrics.headHeightMm = headHeightRatio * targetHeightMm;
 
-    const faceCenterX = (leftCheek.x + rightCheek.x) * 0.5;
     metrics.faceCenterOffsetRatio = faceCenterX - 0.5;
 
     metrics.overlay = {
@@ -548,19 +578,6 @@ export async function analyzePassportCanvas(
     ]);
   }
 
-  // Background analysis via ImageSegmenter (with border-strip fallback)
-  let categoryMask: Uint8Array | null = null;
-  if (segmenter) {
-    try {
-      const seg = segmenter.segment(canvas);
-      if (seg.categoryMask) {
-        categoryMask = seg.categoryMask.getAsUint8Array();
-      }
-      seg.close();
-    } catch {
-      categoryMask = null;
-    }
-  }
   metrics.background = analyzeBackground(imageData, categoryMask);
 
   return evaluateMetricsAgainstRules(metrics, rules, profile);

@@ -1,5 +1,12 @@
 export type PrintSheetId = '6x4' | '5x7' | '6x8' | 'a4' | 'single';
-export type CutGuideStyle = 'crop_marks' | 'hairline' | 'none';
+export type CutGuideStyle = 'trim_marks' | 'tinted_edge' | 'none';
+
+export interface TrimMarkSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
 
 export interface PrintSheetPreset {
   id: PrintSheetId;
@@ -173,4 +180,74 @@ export function computeSheetGridLayout(
     outerMarginXMm: (preset.widthMm - gridWidthMm) / 2,
     outerMarginYMm: (preset.heightMm - gridHeightMm) / 2,
   };
+}
+
+/**
+ * Computes prepress trim-mark line segments strictly inside the outer waste margins
+ * of the sheet so zero ink ever touches or enters any passport photo.
+ */
+export function computeOuterTrimMarks(layout: SheetGridLayout): TrimMarkSegment[] {
+  if (layout.preset.isSinglePhoto) return [];
+
+  const gridWidthPx =
+    layout.cols * layout.photoWidthPx + (layout.cols - 1) * layout.gapPx;
+  const gridHeightPx =
+    layout.rows * layout.photoHeightPx + (layout.rows - 1) * layout.gapPx;
+  const gridRight = layout.offsetX + gridWidthPx;
+  const gridBottom = layout.offsetY + gridHeightPx;
+
+  const rightMargin = layout.canvasWidthPx - gridRight;
+  const bottomMargin = layout.canvasHeightPx - gridBottom;
+  const minMargin = Math.min(layout.offsetX, layout.offsetY, rightMargin, bottomMargin);
+
+  const standoffPx = Math.min(
+    mmToPx(1.5, layout.dpi),
+    Math.floor(minMargin * 0.45)
+  );
+  const edgeInsetPx = Math.min(
+    mmToPx(0.8, layout.dpi),
+    Math.floor(minMargin * 0.15)
+  );
+
+  const xSet = new Set<number>();
+  for (let col = 0; col < layout.cols; col++) {
+    const left = layout.offsetX + col * (layout.photoWidthPx + layout.gapPx);
+    xSet.add(left);
+    xSet.add(left + layout.photoWidthPx);
+  }
+
+  const ySet = new Set<number>();
+  for (let row = 0; row < layout.rows; row++) {
+    const top = layout.offsetY + row * (layout.photoHeightPx + layout.gapPx);
+    ySet.add(top);
+    ySet.add(top + layout.photoHeightPx);
+  }
+
+  const segments: TrimMarkSegment[] = [];
+
+  for (const cx of xSet) {
+    const topEnd = layout.offsetY - standoffPx;
+    if (topEnd > edgeInsetPx + 2) {
+      segments.push({ x1: cx, y1: edgeInsetPx, x2: cx, y2: topEnd });
+    }
+    const bottomStart = gridBottom + standoffPx;
+    const bottomEnd = layout.canvasHeightPx - edgeInsetPx;
+    if (bottomEnd > bottomStart + 2) {
+      segments.push({ x1: cx, y1: bottomStart, x2: cx, y2: bottomEnd });
+    }
+  }
+
+  for (const cy of ySet) {
+    const leftEnd = layout.offsetX - standoffPx;
+    if (leftEnd > edgeInsetPx + 2) {
+      segments.push({ x1: edgeInsetPx, y1: cy, x2: leftEnd, y2: cy });
+    }
+    const rightStart = gridRight + standoffPx;
+    const rightEnd = layout.canvasWidthPx - edgeInsetPx;
+    if (rightEnd > rightStart + 2) {
+      segments.push({ x1: rightStart, y1: cy, x2: rightEnd, y2: cy });
+    }
+  }
+
+  return segments;
 }

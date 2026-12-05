@@ -145,6 +145,15 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
           Tip: If a kiosk trims edges aggressively, switch the 6×4&quot; density from 8 photos
           (4×2) to <strong>6 photos (3×2)</strong> for extra-wide outer safety margins.
         </p>
+        <div className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+          <strong>Cutting your prints borderless (zero ink on photos):</strong> Cut flush along the
+          photo edges with no white border or ink marks left on the submitted print. Use{' '}
+          <strong>Trim Marks</strong> (default) when cutting with an Officeworks counter
+          guillotine/trimmer or a metal ruler + craft knife (all marks sit in the outer waste
+          margin and fall off cleanly), <strong>Tinted Edge</strong> if cutting by hand with
+          scissors, or <strong>None</strong> if using a calibrated {targetW}×{targetH} mm passport
+          punch.
+        </div>
       </section>
 
       {/* Step 5 */}
