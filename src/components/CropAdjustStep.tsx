@@ -286,7 +286,8 @@ export const CropAdjustStep: React.FC<CropAdjustStepProps> = ({
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUpOrCancel}
                 onPointerCancel={handlePointerUpOrCancel}
-                className="block max-h-[48dvh] w-auto aspect-[35/45] cursor-grab touch-none active:cursor-grabbing md:max-h-none md:w-[320px]"
+                style={{ aspectRatio: `${targetW} / ${targetH}` }}
+                className="block max-h-[48dvh] w-auto max-w-full cursor-grab touch-none active:cursor-grabbing md:max-h-none md:w-[320px]"
               />
             </div>
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">

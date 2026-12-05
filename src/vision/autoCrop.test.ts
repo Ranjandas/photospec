@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NormalizedLandmark } from '@mediapipe/tasks-vision';
 import { AU_PASSPORT_RULES } from '../rules/presets/au-passport';
+import { IN_OCI_RULES } from '../rules/presets/in-oci';
 import {
   computeSuggestedCrop,
   estimateCrownY,
@@ -98,5 +99,19 @@ describe('Auto-Crop & Crown Estimation', () => {
 
     const headTop = findHeadTopYFromMask(mask, width, height, 0.5, 0.2, 0.3);
     expect(headTop).toBeCloseTo(0.12, 2);
+  });
+
+  it('produces a 1:1 square crop with full headroom for Indian OCI 51x51mm', () => {
+    const headTopY = 0.08;
+    const foreheadY = 0.20;
+    const eyeY = 0.40;
+    const chinY = 0.68;
+
+    const lm = makeLandmarks({ foreheadY, eyeY, chinY, halfWidth: 0.2 });
+    const crop = computeSuggestedCrop(1200, 1200, lm, IN_OCI_RULES, 'adult', headTopY);
+
+    expect(crop.width).toBe(crop.height);
+    expect(crop.y).toBeLessThanOrEqual(headTopY * 1200);
+    expect(crop.y + crop.height).toBeGreaterThan(chinY * 1200);
   });
 });

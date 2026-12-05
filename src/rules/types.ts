@@ -48,10 +48,12 @@ export interface JurisdictionRuleSet {
     childOverrides?: Partial<ExpressionPolicy>;
   };
   background: {
+    title?: string;
     allowedDescriptions: string;
     minMeanLuminance: number; // 0..255
     maxMeanSaturation: number; // 0..1
     maxLuminanceStdDev: number; // uniformity / shadow check
+    warnIfPureWhite?: boolean;
   };
   lighting: {
     maxLeftRightDiff: number; // luminance delta between cheeks
@@ -60,6 +62,13 @@ export interface JurisdictionRuleSet {
   glassesPolicy: 'prohibited_except_medical' | 'allowed_no_glare';
   minDpi: number;
   minSharpnessScore: number; // Laplacian variance threshold
+  digitalUploadSpec?: {
+    targetPx: { width: number; height: number };
+    minPx: number;
+    maxPx: number;
+    maxFileSizeKb: number;
+    portalNote: string;
+  };
   captureTip: string;
   printTips: {
     title: string;

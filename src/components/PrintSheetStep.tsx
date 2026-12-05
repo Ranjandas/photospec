@@ -34,15 +34,6 @@ interface MobileChipOption {
   shortLabel: string;
 }
 
-const MOBILE_CHIPS: MobileChipOption[] = [
-  { key: '6x4-4', sheetId: '6x4', maxCols: 4, shortLabel: '6×4" (8×)' },
-  { key: '6x4-3', sheetId: '6x4', maxCols: 3, shortLabel: '6×4" (6×)' },
-  { key: '5x7', sheetId: '5x7', shortLabel: '5×7" (8×)' },
-  { key: '6x8', sheetId: '6x8', shortLabel: '6×8" (15×)' },
-  { key: 'a4', sheetId: 'a4', shortLabel: 'A4 (30×)' },
-  { key: 'single', sheetId: 'single', shortLabel: 'Single (1×)' },
-];
-
 export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
   passportCanvas,
   rules,
@@ -58,6 +49,41 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
   const [downloading, setDownloading] = useState(false);
   const [tipsSheetOpen, setTipsSheetOpen] = useState(false);
 
+  const previewRef = useRef<HTMLCanvasElement>(null);
+
+  const photoW = rules.photoDimensionsMm.defaultTarget.width;
+  const photoH = rules.photoDimensionsMm.defaultTarget.height;
+
+  const naturalSixByFourCols = useMemo(
+    () => computeSheetGridLayout('6x4', photoW, photoH, { gapMm: 1.0 }).cols,
+    [photoW, photoH]
+  );
+  const canChoose6x4Density = naturalSixByFourCols >= 4;
+
+  const mobileChips = useMemo<MobileChipOption[]>(() => {
+    const chips: MobileChipOption[] = [];
+    for (const preset of PRINT_SHEET_PRESETS) {
+      if (preset.id === '6x4' && canChoose6x4Density) {
+        chips.push({ key: '6x4-4', sheetId: '6x4', maxCols: 4, shortLabel: '6×4" (8×)' });
+        chips.push({ key: '6x4-3', sheetId: '6x4', maxCols: 3, shortLabel: '6×4" (6×)' });
+      } else {
+        const l = computeSheetGridLayout(preset.id, photoW, photoH, { gapMm });
+        const shortName =
+          preset.id === 'single'
+            ? 'Single'
+            : preset.id === 'a4'
+              ? 'A4'
+              : `${preset.id.replace('x', '×')}"`;
+        chips.push({
+          key: preset.id,
+          sheetId: preset.id,
+          shortLabel: `${shortName} (${l.totalPhotos}×)`,
+        });
+      }
+    }
+    return chips;
+  }, [canChoose6x4Density, photoW, photoH, gapMm]);
+
   const selectCutGuide = (next: CutGuideStyle) => {
     setCutGuides(next);
     if (next === 'tinted_edge' && gapMm < 1.0) {
@@ -70,22 +96,30 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
       ? 'Marks stay strictly outside the photos—ideal for Officeworks guillotines, trimmers, rulers, or passport punches.'
       : cutGuides === 'tinted_edge'
         ? 'Light-grey gutter around the photos makes white edges clearly visible when cutting by hand with scissors.'
-        : 'Clean white sheet with zero marks—best for calibrated 35×45 mm passport punches.';
+        : `Clean white sheet with zero marks—best for calibrated ${photoW}×${photoH} mm passport punches.`;
 
-  const previewRef = useRef<HTMLCanvasElement>(null);
-
-  const photoW = rules.photoDimensionsMm.defaultTarget.width;
-  const photoH = rules.photoDimensionsMm.defaultTarget.height;
-
-  const layout = useMemo(
+  const baseLayout = useMemo(
     () =>
       computeSheetGridLayout(sheetId, photoW, photoH, {
         dpi: 300,
         gapMm,
-        maxCols: sheetId === '6x4' ? sixByFourCols : undefined,
+        maxCols: sheetId === '6x4' && canChoose6x4Density ? sixByFourCols : undefined,
       }),
-    [sheetId, photoW, photoH, gapMm, sixByFourCols]
+    [sheetId, photoW, photoH, gapMm, sixByFourCols, canChoose6x4Density]
   );
+
+  const layout = useMemo(() => {
+    if (sheetId === 'single' && rules.digitalUploadSpec) {
+      return {
+        ...baseLayout,
+        canvasWidthPx: rules.digitalUploadSpec.targetPx.width,
+        canvasHeightPx: rules.digitalUploadSpec.targetPx.height,
+        photoWidthPx: rules.digitalUploadSpec.targetPx.width,
+        photoHeightPx: rules.digitalUploadSpec.targetPx.height,
+      };
+    }
+    return baseLayout;
+  }, [baseLayout, sheetId, rules.digitalUploadSpec]);
 
   const renderedSheet = useMemo(
     () => renderPrintSheetCanvas(passportCanvas, layout, { cutGuides }),
@@ -111,14 +145,22 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
     setDownloading(true);
     try {
       const ext = format === 'image/jpeg' ? 'jpg' : 'png';
-      const filename = `photospec-${rules.countryCode.toLowerCase()}-${sheetId}-${layout.totalPhotos}up-300dpi.${ext}`;
-      await downloadCanvas(renderedSheet, filename, format);
+      const maxKb =
+        sheetId === 'single' && rules.digitalUploadSpec
+          ? rules.digitalUploadSpec.maxFileSizeKb
+          : undefined;
+      const filename =
+        sheetId === 'single' && rules.digitalUploadSpec
+          ? `photospec-${rules.countryCode.toLowerCase()}-portal-${layout.canvasWidthPx}x${layout.canvasHeightPx}.${ext}`
+          : `photospec-${rules.countryCode.toLowerCase()}-${sheetId}-${layout.totalPhotos}up-300dpi.${ext}`;
+      await downloadCanvas(renderedSheet, filename, format, maxKb);
     } finally {
       setDownloading(false);
     }
   };
 
-  const activeChipKey = sheetId === '6x4' ? `6x4-${sixByFourCols}` : sheetId;
+  const activeChipKey =
+    sheetId === '6x4' && canChoose6x4Density ? `6x4-${sixByFourCols}` : sheetId;
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden md:mx-auto md:block md:h-auto md:max-w-5xl md:space-y-6 md:overflow-visible">
@@ -194,6 +236,8 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
                   </span>
                   <span className="hidden md:inline">EXIF metadata stripped on export</span>
                 </>
+              ) : rules.digitalUploadSpec ? (
+                <span>{rules.digitalUploadSpec.portalNote} • EXIF stripped</span>
               ) : (
                 <span>
                   Exact {photoW}×{photoH} mm ({layout.canvasWidthPx}×{layout.canvasHeightPx} px) •
@@ -221,7 +265,7 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
         <div className="shrink-0 space-y-2.5 border-t border-slate-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900 md:hidden">
           {/* Horizontally Swipeable Size Chips */}
           <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
-            {MOBILE_CHIPS.map((chip) => {
+            {mobileChips.map((chip) => {
               const active = activeChipKey === chip.key;
               return (
                 <button
@@ -319,9 +363,14 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
                 {PRINT_SHEET_PRESETS.map((preset) => {
                   const previewLayout = computeSheetGridLayout(preset.id, photoW, photoH, {
                     gapMm,
-                    maxCols: preset.id === '6x4' ? sixByFourCols : undefined,
+                    maxCols:
+                      preset.id === '6x4' && canChoose6x4Density ? sixByFourCols : undefined,
                   });
                   const active = sheetId === preset.id;
+                  const presetSubtitle =
+                    preset.id === 'single' && rules.digitalUploadSpec
+                      ? rules.digitalUploadSpec.portalNote
+                      : preset.subtitle;
                   return (
                     <button
                       key={preset.id}
@@ -340,7 +389,7 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
                             active ? 'text-slate-200' : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
-                          {preset.subtitle}
+                          {presetSubtitle}
                         </div>
                       </div>
                       <span
@@ -358,7 +407,7 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
               </div>
             </div>
 
-            {sheetId === '6x4' && (
+            {sheetId === '6x4' && canChoose6x4Density && (
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                   <Grid2x2 className="h-3.5 w-3.5" />

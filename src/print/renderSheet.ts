@@ -79,11 +79,22 @@ export function renderPrintSheetCanvas(
 export async function downloadCanvas(
   canvas: HTMLCanvasElement,
   filename: string,
-  format: 'image/jpeg' | 'image/png' = 'image/jpeg'
+  format: 'image/jpeg' | 'image/png' = 'image/jpeg',
+  maxFileSizeKb?: number
 ): Promise<void> {
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, format, format === 'image/jpeg' ? 0.96 : undefined)
-  );
+  const encode = (quality?: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, quality));
+
+  let blob: Blob | null = null;
+  if (format === 'image/jpeg' && maxFileSizeKb) {
+    const maxBytes = maxFileSizeKb * 1024;
+    for (const q of [0.94, 0.88, 0.8, 0.72, 0.62, 0.52]) {
+      blob = await encode(q);
+      if (blob && blob.size <= maxBytes) break;
+    }
+  } else {
+    blob = await encode(format === 'image/jpeg' ? 0.96 : undefined);
+  }
   if (!blob) throw new Error('Failed to encode image for download');
 
   const url = URL.createObjectURL(blob);

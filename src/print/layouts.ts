@@ -43,7 +43,7 @@ export const PRINT_SHEET_PRESETS: PrintSheetPreset[] = [
   {
     id: '6x4',
     label: '6×4" Standard Print',
-    subtitle: 'Most popular at Officeworks, Kmart & Big W (~$0.15)',
+    subtitle: 'Standard 6×4" kiosk print (152 × 102 mm)',
     widthMm: 152.4,
     heightMm: 101.6,
     safeMarginMm: 4.5,
@@ -75,7 +75,7 @@ export const PRINT_SHEET_PRESETS: PrintSheetPreset[] = [
   {
     id: 'single',
     label: 'Single Digital Photo',
-    subtitle: 'Exact 35×45 mm frame for online applications',
+    subtitle: 'Exact digital frame for online portals',
     widthMm: 35.0,
     heightMm: 45.0,
     safeMarginMm: 0,

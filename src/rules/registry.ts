@@ -1,8 +1,10 @@
 import { AU_PASSPORT_RULES } from './presets/au-passport';
+import { IN_OCI_RULES } from './presets/in-oci';
 import type { ApplicantProfile, ExpressionPolicy, JurisdictionRuleSet } from './types';
 
 const REGISTRY: Record<string, JurisdictionRuleSet> = {
   [AU_PASSPORT_RULES.id]: AU_PASSPORT_RULES,
+  [IN_OCI_RULES.id]: IN_OCI_RULES,
 };
 
 export const DEFAULT_JURISDICTION_ID = AU_PASSPORT_RULES.id;
