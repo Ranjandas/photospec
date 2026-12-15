@@ -12,11 +12,16 @@ import {
 import type { ComplianceReport, JurisdictionRuleSet } from '../rules/types';
 import {
   computeSheetGridLayout,
+  mmToPx,
   PRINT_SHEET_PRESETS,
   type CutGuideStyle,
   type PrintSheetId,
 } from '../print/layouts';
-import { downloadCanvas, renderPrintSheetCanvas } from '../print/renderSheet';
+import {
+  downloadCanvas,
+  downscaleCanvasProgressive,
+  renderPrintSheetCanvas,
+} from '../print/renderSheet';
 import { BottomSheet } from './BottomSheet';
 
 interface PrintSheetStepProps {
@@ -41,18 +46,20 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
   onBack,
   onStartOver,
 }) => {
+  const photoW = rules.photoDimensionsMm.defaultTarget.width;
+  const photoH = rules.photoDimensionsMm.defaultTarget.height;
+  const supports600Dpi = passportCanvas.width >= mmToPx(photoW, 450);
+
   const [sheetId, setSheetId] = useState<PrintSheetId>('6x4');
   const [cutGuides, setCutGuides] = useState<CutGuideStyle>('trim_marks');
   const [gapMm, setGapMm] = useState<number>(1.0);
   const [sixByFourCols, setSixByFourCols] = useState<4 | 3>(4);
+  const [dpi, setDpi] = useState<300 | 600>(() => (supports600Dpi ? 600 : 300));
   const [format, setFormat] = useState<'image/jpeg' | 'image/png'>('image/jpeg');
   const [downloading, setDownloading] = useState(false);
   const [tipsSheetOpen, setTipsSheetOpen] = useState(false);
 
   const previewRef = useRef<HTMLCanvasElement>(null);
-
-  const photoW = rules.photoDimensionsMm.defaultTarget.width;
-  const photoH = rules.photoDimensionsMm.defaultTarget.height;
 
   const naturalSixByFourCols = useMemo(
     () => computeSheetGridLayout('6x4', photoW, photoH, { gapMm: 1.0 }).cols,
@@ -101,11 +108,11 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
   const baseLayout = useMemo(
     () =>
       computeSheetGridLayout(sheetId, photoW, photoH, {
-        dpi: 300,
+        dpi,
         gapMm,
         maxCols: sheetId === '6x4' && canChoose6x4Density ? sixByFourCols : undefined,
       }),
-    [sheetId, photoW, photoH, gapMm, sixByFourCols, canChoose6x4Density]
+    [sheetId, photoW, photoH, dpi, gapMm, sixByFourCols, canChoose6x4Density]
   );
 
   const layout = useMemo(() => {
@@ -129,31 +136,34 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
   useEffect(() => {
     const preview = previewRef.current;
     if (!preview) return;
-    const maxDisplayW = 560;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDisplayW = Math.round(560 * dpr);
     const scale = Math.min(1, maxDisplayW / renderedSheet.width);
-    preview.width = Math.round(renderedSheet.width * scale);
-    preview.height = Math.round(renderedSheet.height * scale);
+    const targetW = Math.max(1, Math.round(renderedSheet.width * scale));
+    const targetH = Math.max(1, Math.round(renderedSheet.height * scale));
+    preview.width = targetW;
+    preview.height = targetH;
 
+    const scaledPreview = downscaleCanvasProgressive(renderedSheet, targetW, targetH);
     const ctx = preview.getContext('2d');
     if (!ctx) return;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(renderedSheet, 0, 0, preview.width, preview.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(scaledPreview, 0, 0);
   }, [renderedSheet]);
 
   const handleDownload = async () => {
     setDownloading(true);
     try {
       const ext = format === 'image/jpeg' ? 'jpg' : 'png';
-      const maxKb =
-        sheetId === 'single' && rules.digitalUploadSpec
-          ? rules.digitalUploadSpec.maxFileSizeKb
-          : undefined;
-      const filename =
-        sheetId === 'single' && rules.digitalUploadSpec
-          ? `photospec-${rules.countryCode.toLowerCase()}-portal-${layout.canvasWidthPx}x${layout.canvasHeightPx}.${ext}`
-          : `photospec-${rules.countryCode.toLowerCase()}-${sheetId}-${layout.totalPhotos}up-300dpi.${ext}`;
-      await downloadCanvas(renderedSheet, filename, format, maxKb);
+      const isPortalSingle = Boolean(sheetId === 'single' && rules.digitalUploadSpec);
+      const maxKb = isPortalSingle ? rules.digitalUploadSpec?.maxFileSizeKb : undefined;
+      const filename = isPortalSingle
+        ? `photospec-${rules.countryCode.toLowerCase()}-portal-${layout.canvasWidthPx}x${layout.canvasHeightPx}.${ext}`
+        : `photospec-${rules.countryCode.toLowerCase()}-${sheetId}-${layout.totalPhotos}up-${layout.dpi}dpi.${ext}`;
+      await downloadCanvas(renderedSheet, filename, format, {
+        maxFileSizeKb: maxKb,
+        dpi: isPortalSingle ? undefined : layout.dpi,
+      });
     } finally {
       setDownloading(false);
     }
@@ -314,6 +324,16 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
               </div>
             )}
 
+            {!(sheetId === 'single' && rules.digitalUploadSpec) && (
+              <button
+                type="button"
+                onClick={() => setDpi((d) => (d === 600 ? 300 : 600))}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                {dpi}dpi
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() =>
@@ -346,7 +366,7 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
           >
             <Download className="h-4 w-4" />
             {downloading
-              ? 'Preparing 300 DPI File…'
+              ? `Preparing ${layout.dpi} DPI File…`
               : `Download ${layout.preset.label} (${format === 'image/jpeg' ? 'JPG' : 'PNG'})`}
           </button>
         </div>
@@ -495,6 +515,38 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
               </div>
             )}
 
+            {!(sheetId === 'single' && rules.digitalUploadSpec) && (
+              <div>
+                <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  Print Resolution
+                </span>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDpi(600)}
+                    className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                      dpi === 600
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-600 dark:bg-emerald-600'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    600 DPI (Crisp / High-Res)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDpi(300)}
+                    className={`rounded-xl border px-3 py-2 text-xs font-medium ${
+                      dpi === 300
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-emerald-600 dark:bg-emerald-600'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    300 DPI (Standard Kiosk)
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div>
               <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
                 File Format
@@ -533,7 +585,7 @@ export const PrintSheetStep: React.FC<PrintSheetStepProps> = ({
             >
               <Download className="h-4 w-4" />
               {downloading
-                ? 'Preparing 300 DPI File…'
+                ? `Preparing ${layout.dpi} DPI File…`
                 : `Download ${layout.preset.label} (${format === 'image/jpeg' ? 'JPG' : 'PNG'})`}
             </button>
 
