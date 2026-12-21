@@ -1,15 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Download,
   Globe,
+  Share,
   Lock,
   Printer,
   ShieldCheck,
   WifiOff,
 } from 'lucide-react';
 import type { JurisdictionRuleSet } from '../rules/types';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 
 interface HomePageProps {
   jurisdictions: JurisdictionRuleSet[];
@@ -24,6 +27,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   onLaunchApp,
   onOpenGuide,
 }) => {
+  const { mode: installMode, promptInstall } = useInstallPrompt();
+  const [showManualSteps, setShowManualSteps] = useState(false);
+
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-2 sm:space-y-12 sm:py-4">
       {/* Hero */}
@@ -149,14 +155,68 @@ export const HomePage: React.FC<HomePageProps> = ({
             on-device vision models are cached by your browser so you can install it to your home
             screen and use it even without an internet connection.
           </p>
-          <button
-            type="button"
-            onClick={onLaunchApp}
-            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
-          >
-            Start a photo session
-            <ArrowRight className="h-4 w-4" />
-          </button>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            {installMode === 'installed' ? (
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <CheckCircle2 className="h-4 w-4" />
+                Installed on this device
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  installMode === 'prompt'
+                    ? void promptInstall()
+                    : setShowManualSteps((v) => !v)
+                }
+                aria-expanded={installMode === 'prompt' ? undefined : showManualSteps}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+              >
+                <Download className="h-4 w-4" />
+                Install app
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onLaunchApp}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+            >
+              Start a photo session
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          {showManualSteps && installMode !== 'installed' && installMode !== 'prompt' && (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+              {installMode === 'ios' ? (
+                <p>
+                  In Safari, tap the <Share className="inline h-4 w-4 align-text-bottom" />{' '}
+                  <strong>Share</strong> button, then choose <strong>Add to Home Screen</strong>.
+                </p>
+              ) : (
+                <ul className="list-disc space-y-1.5 pl-5">
+                  <li>
+                    <strong>Chrome / Edge / Brave (desktop):</strong> click the install icon at the
+                    right end of the address bar, or open the browser menu and choose{' '}
+                    <strong>Install PhotoSpec</strong>.
+                  </li>
+                  <li>
+                    <strong>Android:</strong> open the browser menu (⋮) and choose{' '}
+                    <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                  </li>
+                  <li>
+                    <strong>Safari (macOS Sonoma+):</strong> choose{' '}
+                    <strong>File → Add to Dock</strong>.
+                  </li>
+                  <li>
+                    <strong>Firefox (desktop):</strong> installing web apps isn't supported, but
+                    PhotoSpec still works offline once loaded.
+                  </li>
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       </section>
     </div>

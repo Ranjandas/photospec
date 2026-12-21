@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icons/icon.svg', 'models/*', 'wasm/*'],
+        includeAssets: ['icons/*', 'models/*', 'wasm/*'],
         manifest: {
           name: 'PhotoSpec — Passport, Visa & ID Photo Studio',
           short_name: 'PhotoSpec',
@@ -40,13 +40,17 @@ export default defineConfig(({ mode }) => {
           orientation: 'portrait-primary',
           start_url: base,
           scope: base,
+          id: base,
           icons: [
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
             {
-              src: 'icons/icon.svg',
-              sizes: 'any',
-              type: 'image/svg+xml',
-              purpose: 'any maskable',
+              src: 'icons/maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
             },
+            { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           ],
         },
         workbox: {

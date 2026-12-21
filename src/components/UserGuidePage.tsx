@@ -177,7 +177,11 @@ export const UserGuidePage: React.FC<UserGuidePageProps> = ({
             <strong>Install app</strong>.
           </li>
           <li>
-            <strong>Desktop (Chrome / Edge):</strong> Click the install icon in the address bar.
+            <strong>Desktop (Chrome / Edge / Brave):</strong> Use the <strong>Install app</strong>{' '}
+            button on the Home page, or click the install icon in the address bar.
+          </li>
+          <li>
+            <strong>macOS (Safari 17+):</strong> Choose <strong>File → Add to Dock</strong>.
           </li>
         </ul>
       </section>
